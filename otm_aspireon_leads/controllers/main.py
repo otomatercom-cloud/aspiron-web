@@ -32,25 +32,25 @@ class AspireonLeadController(http.Controller):
         if not name or len(re.sub(r'\D', '', phone)) < 7:
             return self._json({'ok': False, 'error': 'Name and valid phone are required'}, 400)
 
-        description = '\n'.join(filter(None, [
-            'Source: Aspireon Film Academy website',
-            'Course interested: %s' % course if course else '',
-            'Message: %s' % message if message else '',
-        ]))
-        vals = {
-            'name': 'Aspireon Web - %s - %s' % (course or 'Enquiry', name),
-            'contact_name': name,
-            'phone': phone,
-            'email_from': email or False,
-            'city': city or False,
-            'description': description,
-        }
+        source_name = 'Website'
         try:
-            lead = request.env['crm.lead'].sudo().with_context(
-                mail_create_nosubscribe=True).create(vals)
-        except Exception:
+            Source = request.env['leads.sources'].sudo()
+            source = Source.search([('name', '=', source_name)], limit=1)
+            if not source:
+                source = Source.create({'name': source_name})
+            lead = request.env['leads.logic'].sudo().create({
+                'name': name,
+                'phone_number': phone,
+                'email_address': email or False,
+                'place': city or False,
+                'course_interested': course or False,
+                'preferred_course': course or False,
+                'remarks': message or False,
+                'leads_source': source.id,
+            })
+        except Exception as e:
             _logger.exception('Aspireon lead creation failed')
-            return self._json({'ok': False, 'error': 'Server error'}, 500)
+            return self._json({'ok': False, 'error': str(e)[:200]}, 500)
         return self._json({'ok': True, 'id': lead.id})
 
     @staticmethod
