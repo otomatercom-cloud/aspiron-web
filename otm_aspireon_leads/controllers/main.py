@@ -38,6 +38,8 @@ class AspireonLeadController(http.Controller):
             source = Source.search([('name', '=', source_name)], limit=1)
             if not source:
                 source = Source.create({'name': source_name})
+            course_rec = request.env['course.interested'].sudo().search(
+                [('name', '=ilike', course)], limit=1) if course else False
             lead = request.env['leads.logic'].sudo().create({
                 'name': name,
                 'phone_number': phone,
@@ -46,6 +48,7 @@ class AspireonLeadController(http.Controller):
                 'course_interested': course or False,
                 'preferred_course': course or False,
                 'remarks': message or False,
+                'course_inter': [(6, 0, course_rec.ids)] if course_rec else False,
                 'leads_source': source.id,
             })
         except Exception as e:
